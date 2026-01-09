@@ -15,6 +15,11 @@ from src.market_data.data_generator import MarketDataGenerator
 from src.trading.trading_engine import TradingEngine
 from src.trading.strategies.moving_average import MovingAverageStrategy
 from src.trading.strategies.momentum import MomentumStrategy, MeanReversionStrategy
+from src.trading.strategies.rsi_strategy import RSIStrategy
+from src.trading.strategies.bollinger_bands import BollingerBandsStrategy
+from src.trading.strategies.breakout import BreakoutStrategy
+from src.trading.strategies.dual_momentum import DualMomentumStrategy, AdaptiveMomentumStrategy
+from src.trading.strategies.macd_strategy import MACDStrategy
 from src.portfolio.portfolio_manager import PortfolioManager
 
 
@@ -129,6 +134,48 @@ def run_simulation(strategy_name: str = "moving_average", verbose: bool = True):
         print("    • Sell when price rises 2σ above 20-day mean")
         print(f"    • Lookback period: {strategy.lookback_period} days")
     
+    elif strategy_name == "rsi":
+        strategy = RSIStrategy(rsi_period=14, oversold_threshold=30, overbought_threshold=70)
+        print("  Strategy: RSI Mean Reversion")
+        print("    • Buy when RSI < 30 (oversold)")
+        print("    • Sell when RSI > 70 (overbought)")
+        print(f"    • RSI Period: {strategy.rsi_period} days")
+    
+    elif strategy_name == "bollinger":
+        strategy = BollingerBandsStrategy(period=20, num_std=2.0)
+        print("  Strategy: Bollinger Bands")
+        print("    • Buy when price touches lower band (oversold)")
+        print("    • Sell when price touches upper band (overbought)")
+        print(f"    • Period: {strategy.period}, Bands: ±{strategy.num_std}σ")
+    
+    elif strategy_name == "breakout":
+        strategy = BreakoutStrategy(lookback_period=20, atr_period=14, atr_multiplier=0.5)
+        print("  Strategy: Breakout with ATR")
+        print("    • Buy on breakout above 20-day high")
+        print("    • Sell on breakdown below 20-day low")
+        print(f"    • ATR confirmation: {strategy.atr_multiplier}x ATR buffer")
+    
+    elif strategy_name == "dual_momentum":
+        strategy = DualMomentumStrategy(momentum_period=20, top_n=2)
+        print("  Strategy: Dual Momentum")
+        print("    • Combines absolute + relative momentum")
+        print("    • Holds top 2 assets with positive momentum")
+        print(f"    • Lookback period: {strategy.momentum_period} days")
+    
+    elif strategy_name == "macd":
+        strategy = MACDStrategy(fast_period=12, slow_period=26, signal_period=9)
+        print("  Strategy: MACD Crossover")
+        print("    • Buy when MACD crosses above Signal line")
+        print("    • Sell when MACD crosses below Signal line")
+        print(f"    • Settings: {strategy.fast_period}/{strategy.slow_period}/{strategy.signal_period}")
+    
+    elif strategy_name == "adaptive":
+        strategy = AdaptiveMomentumStrategy(base_period=20, min_period=5, max_period=50)
+        print("  Strategy: Adaptive Momentum")
+        print("    • Adjusts lookback based on volatility")
+        print("    • Faster in high vol, slower in low vol")
+        print(f"    • Range: {strategy.min_period}-{strategy.max_period} days")
+    
     else:
         print(f"  Unknown strategy: {strategy_name}, using Moving Average")
         strategy = MovingAverageStrategy(short_window=20, long_window=50)
@@ -182,6 +229,11 @@ def run_strategy_comparison():
         ("Moving Average", MovingAverageStrategy(short_window=20, long_window=50)),
         ("Momentum", MomentumStrategy(lookback_period=20, threshold=0.02)),
         ("Mean Reversion", MeanReversionStrategy(lookback_period=20, std_threshold=2.0)),
+        ("RSI", RSIStrategy(rsi_period=14, oversold_threshold=30, overbought_threshold=70)),
+        ("Bollinger Bands", BollingerBandsStrategy(period=20, num_std=2.0)),
+        ("Breakout", BreakoutStrategy(lookback_period=20, atr_multiplier=0.5)),
+        ("Dual Momentum", DualMomentumStrategy(momentum_period=20, top_n=2)),
+        ("MACD", MACDStrategy(fast_period=12, slow_period=26, signal_period=9)),
     ]
     
     INITIAL_CAPITAL = 100000
@@ -381,16 +433,22 @@ def main():
         print("\n" + "="*60)
         print("  QUANTQUEST TRADING PLATFORM")
         print("="*60)
-        print("\n  Select an option:\n")
-        print("    1. Run Full Simulation (Moving Average)")
-        print("    2. Run Momentum Strategy")
-        print("    3. Run Mean Reversion Strategy")
-        print("    4. Compare All Strategies")
-        print("    5. Streaming Data Demo")
-        print("    6. View Platform Features")
-        print("    0. Exit\n")
+        print("\n  Select a strategy to run:\n")
+        print("    1.  Moving Average Crossover")
+        print("    2.  Momentum Trading")
+        print("    3.  Mean Reversion")
+        print("    4.  RSI Mean Reversion")
+        print("    5.  Bollinger Bands")
+        print("    6.  Breakout (ATR)")
+        print("    7.  Dual Momentum")
+        print("    8.  MACD Crossover")
+        print("    9.  Adaptive Momentum")
+        print("    10. Compare ALL Strategies")
+        print("    11. Streaming Data Demo")
+        print("    12. View Platform Features")
+        print("    0.  Exit\n")
         
-        choice = input("  Enter choice (0-6): ").strip()
+        choice = input("  Enter choice (0-12): ").strip()
         
         if choice == "1":
             run_simulation("moving_average")
@@ -399,10 +457,22 @@ def main():
         elif choice == "3":
             run_simulation("mean_reversion")
         elif choice == "4":
-            run_strategy_comparison()
+            run_simulation("rsi")
         elif choice == "5":
-            run_streaming_demo()
+            run_simulation("bollinger")
         elif choice == "6":
+            run_simulation("breakout")
+        elif choice == "7":
+            run_simulation("dual_momentum")
+        elif choice == "8":
+            run_simulation("macd")
+        elif choice == "9":
+            run_simulation("adaptive")
+        elif choice == "10":
+            run_strategy_comparison()
+        elif choice == "11":
+            run_streaming_demo()
+        elif choice == "12":
             show_features()
         elif choice == "0":
             print("\n  Thank you for using QuantQuest!\n")
@@ -429,6 +499,18 @@ if __name__ == "__main__":
             run_simulation("momentum")
         elif arg in ["mr", "mean_reversion"]:
             run_simulation("mean_reversion")
+        elif arg == "rsi":
+            run_simulation("rsi")
+        elif arg == "bollinger":
+            run_simulation("bollinger")
+        elif arg == "breakout":
+            run_simulation("breakout")
+        elif arg in ["dual", "dual_momentum"]:
+            run_simulation("dual_momentum")
+        elif arg == "macd":
+            run_simulation("macd")
+        elif arg == "adaptive":
+            run_simulation("adaptive")
         else:
             print(f"Unknown argument: {arg}")
             print("Usage: python main.py [compare|stream|features|ma|momentum|mr]")
