@@ -6,6 +6,7 @@ Abstract base class for all trading strategies.
 
 from abc import ABC, abstractmethod
 import pandas as pd
+import numpy as np
 from typing import Dict
 
 
@@ -41,6 +42,27 @@ class BaseStrategy(ABC):
                 -1: Sell signal
         """
         pass
+    
+    def to_price_dict(self, market_data) -> Dict[str, np.ndarray]:
+        """
+        Convert DataFrame market_data to Dict[str, np.ndarray] format.
+        
+        Utility method for strategies that work with price arrays.
+        
+        Args:
+            market_data: DataFrame or Dict of prices
+            
+        Returns:
+            Dictionary mapping symbol to numpy array of close prices
+        """
+        if isinstance(market_data, dict):
+            return market_data
+        # DataFrame format
+        prices = {}
+        for symbol in market_data['symbol'].unique():
+            symbol_data = market_data[market_data['symbol'] == symbol].sort_values('timestamp')
+            prices[symbol] = symbol_data['close'].values
+        return prices
     
     def validate_data(self, market_data: pd.DataFrame) -> bool:
         """

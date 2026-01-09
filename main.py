@@ -20,6 +20,18 @@ from src.trading.strategies.bollinger_bands import BollingerBandsStrategy
 from src.trading.strategies.breakout import BreakoutStrategy
 from src.trading.strategies.dual_momentum import DualMomentumStrategy, AdaptiveMomentumStrategy
 from src.trading.strategies.macd_strategy import MACDStrategy
+# Advanced Mathematical Strategies
+from src.trading.strategies.hawkes_process import HawkesProcessStrategy, HawkesWithMemoryStrategy
+from src.trading.strategies.ichimoku import IchimokuCloudStrategy, IchimokuMomentumStrategy
+from src.trading.strategies.kalman_filter import KalmanFilterStrategy, KalmanTrendStrategy
+from src.trading.strategies.hmm_strategy import HMMRegimeStrategy, HMMVolatilityStrategy, GaussianHMMStrategy
+from src.trading.strategies.advanced_math import (
+    OrnsteinUhlenbeckStrategy,
+    HurstExponentStrategy,
+    EntropyStrategy,
+    JumpDiffusionStrategy,
+    StatArbStrategy,
+)
 from src.portfolio.portfolio_manager import PortfolioManager
 
 
@@ -176,6 +188,100 @@ def run_simulation(strategy_name: str = "moving_average", verbose: bool = True):
         print("    • Faster in high vol, slower in low vol")
         print(f"    • Range: {strategy.min_period}-{strategy.max_period} days")
     
+    # === ADVANCED MATHEMATICAL STRATEGIES ===
+    elif strategy_name == "hawkes":
+        strategy = HawkesProcessStrategy(mu=0.1, alpha=0.5, beta=1.0, intensity_threshold=0.3)
+        print("  Strategy: Hawkes Process")
+        print("    • Self-exciting point process for momentum cascades")
+        print("    • Detects clustering of market events")
+        print(f"    • Branching ratio: {strategy.alpha/strategy.beta:.2f}")
+    
+    elif strategy_name == "hawkes_memory":
+        strategy = HawkesWithMemoryStrategy(base_mu=0.05, base_alpha=0.4, base_beta=0.8)
+        print("  Strategy: Hawkes with Adaptive Memory")
+        print("    • Enhanced Hawkes with parameter adaptation")
+        print("    • Learns from recent market behavior")
+    
+    elif strategy_name == "ichimoku":
+        strategy = IchimokuCloudStrategy(tenkan_period=9, kijun_period=26, senkou_b_period=52)
+        print("  Strategy: Ichimoku Cloud (一目均衡表)")
+        print("    • Complete Japanese technical analysis system")
+        print("    • Tenkan-sen, Kijun-sen, Senkou Spans, Chikou")
+        print("    • Cloud = Support/Resistance zones")
+    
+    elif strategy_name == "ichimoku_momentum":
+        strategy = IchimokuMomentumStrategy(tenkan_period=9, kijun_period=26)
+        print("  Strategy: Ichimoku + Momentum")
+        print("    • Ichimoku signals with momentum confirmation")
+        print("    • Stronger signals with dual confirmation")
+    
+    elif strategy_name == "kalman":
+        strategy = KalmanFilterStrategy(process_noise=0.01, measurement_noise=0.1)
+        print("  Strategy: Kalman Filter")
+        print("    • Optimal state estimation from noisy prices")
+        print("    • Extracts true trend from noise")
+        print("    • Trades on filtered velocity")
+    
+    elif strategy_name == "kalman_trend":
+        strategy = KalmanTrendStrategy(process_noise=0.005, measurement_noise=0.1)
+        print("  Strategy: Kalman Trend")
+        print("    • Second-order Kalman with acceleration")
+        print("    • Detects trend changes earlier")
+    
+    elif strategy_name == "hmm":
+        strategy = HMMRegimeStrategy(n_states=3, lookback=50)
+        print("  Strategy: Hidden Markov Model (HMM)")
+        print("    • Detects market regimes: Bull/Bear/Sideways")
+        print("    • Uses Viterbi/Forward algorithms")
+        print("    • Trades based on regime probabilities")
+    
+    elif strategy_name == "hmm_volatility":
+        strategy = HMMVolatilityStrategy(n_vol_states=3, lookback=30)
+        print("  Strategy: HMM Volatility Regime")
+        print("    • Detects volatility regimes: Low/Med/High")
+        print("    • Adjusts exposure based on vol state")
+    
+    elif strategy_name == "gaussian_hmm":
+        strategy = GaussianHMMStrategy(n_states=3, lookback=60)
+        print("  Strategy: Gaussian HMM")
+        print("    • Full covariance Gaussian emissions")
+        print("    • Models returns + volatility jointly")
+    
+    elif strategy_name == "ornstein_uhlenbeck" or strategy_name == "ou":
+        strategy = OrnsteinUhlenbeckStrategy(lookback=60, entry_zscore=1.5, exit_zscore=0.5)
+        print("  Strategy: Ornstein-Uhlenbeck Mean Reversion")
+        print("    • Canonical mean-reverting process")
+        print("    • dX = θ(μ - X)dt + σdW")
+        print("    • Trades based on half-life and z-score")
+    
+    elif strategy_name == "hurst":
+        strategy = HurstExponentStrategy(lookback=100, trend_threshold=0.55, mr_threshold=0.45)
+        print("  Strategy: Hurst Exponent")
+        print("    • Measures market memory/persistence")
+        print("    • H > 0.5: Trending → Momentum")
+        print("    • H < 0.5: Mean-reverting → Fade moves")
+    
+    elif strategy_name == "entropy":
+        strategy = EntropyStrategy(lookback=50, n_bins=10)
+        print("  Strategy: Entropy-Based")
+        print("    • Measures market disorder/uncertainty")
+        print("    • Low entropy → predictable → trade")
+        print("    • High entropy → chaotic → sit out")
+    
+    elif strategy_name == "jump_diffusion" or strategy_name == "jump":
+        strategy = JumpDiffusionStrategy(lookback=50, jump_threshold=3.0, fade_jumps=True)
+        print("  Strategy: Jump Diffusion Detection")
+        print("    • Detects abnormal price moves (jumps)")
+        print("    • Based on Merton's Jump-Diffusion model")
+        print(f"    • {'Fading' if strategy.fade_jumps else 'Following'} jumps")
+    
+    elif strategy_name == "statarb":
+        strategy = StatArbStrategy(lookback=100, entry_zscore=2.0, exit_zscore=0.5)
+        print("  Strategy: Statistical Arbitrage")
+        print("    • Cointegration-based pairs trading")
+        print("    • Engle-Granger testing for spreads")
+        print("    • Trades mean-reverting spreads")
+    
     else:
         print(f"  Unknown strategy: {strategy_name}, using Moving Average")
         strategy = MovingAverageStrategy(short_window=20, long_window=50)
@@ -226,20 +332,28 @@ def run_strategy_comparison():
     print("  This demonstrates how strategy selection impacts performance.\n")
     
     strategies = [
+        # Classic Strategies
         ("Moving Average", MovingAverageStrategy(short_window=20, long_window=50)),
         ("Momentum", MomentumStrategy(lookback_period=20, threshold=0.02)),
         ("Mean Reversion", MeanReversionStrategy(lookback_period=20, std_threshold=2.0)),
         ("RSI", RSIStrategy(rsi_period=14, oversold_threshold=30, overbought_threshold=70)),
         ("Bollinger Bands", BollingerBandsStrategy(period=20, num_std=2.0)),
-        ("Breakout", BreakoutStrategy(lookback_period=20, atr_multiplier=0.5)),
-        ("Dual Momentum", DualMomentumStrategy(momentum_period=20, top_n=2)),
         ("MACD", MACDStrategy(fast_period=12, slow_period=26, signal_period=9)),
+        # Advanced Mathematical Strategies
+        ("Hawkes Process", HawkesProcessStrategy(mu=0.1, alpha=0.5, beta=1.0)),
+        ("Ichimoku Cloud", IchimokuCloudStrategy()),
+        ("Kalman Filter", KalmanFilterStrategy(process_noise=0.01, measurement_noise=0.1)),
+        ("HMM Regime", HMMRegimeStrategy(n_states=3, lookback=50)),
+        ("Ornstein-Uhlenbeck", OrnsteinUhlenbeckStrategy(lookback=60, entry_zscore=1.5)),
+        ("Hurst Exponent", HurstExponentStrategy(lookback=100)),
+        ("Entropy", EntropyStrategy(lookback=50)),
+        ("Jump Diffusion", JumpDiffusionStrategy(lookback=50, fade_jumps=True)),
     ]
-    
+
     INITIAL_CAPITAL = 100000
     SYMBOLS = ['AAPL', 'GOOGL', 'MSFT', 'AMZN', 'TSLA']
     SIMULATION_DAYS = 252
-    
+
     # Generate market data once (same for all strategies)
     print("  Generating market data...")
     data_generator = MarketDataGenerator(
@@ -399,28 +513,64 @@ def show_features():
 
     TRADING ENGINE
     ══════════════
-    • Multiple strategy support (Moving Average, Momentum, Mean Reversion)
+    • 23+ Trading Strategies (Classic + Advanced)
     • Market order execution with realistic commission
     • Position sizing controls (% of capital, max positions)
     • Real-time signal processing
     • Order history and trade logging
 
-    PORTFOLIO & RISK TRACKING
-    ═════════════════════════
-    • Real-time Unrealized P&L (open positions)
-    • Realized P&L (closed trades)
-    • Per-asset exposure tracking
-    • Total portfolio exposure monitoring
-    • High water mark and drawdown calculation
-    • Comprehensive portfolio snapshots
-
-    PERFORMANCE METRICS
+    CLASSIC STRATEGIES
     ══════════════════
-    • Total Return
-    • Sharpe Ratio (risk-adjusted return)
-    • Sortino Ratio (downside risk)
-    • Calmar Ratio (return/drawdown)
-    • Maximum Drawdown
+    • Moving Average Crossover (Golden/Death Cross)
+    • Momentum Trading (Rate of Change)
+    • Mean Reversion (Z-Score Based)
+    • RSI (Relative Strength Index)
+    • Bollinger Bands (Volatility)
+    • Breakout (ATR Confirmation)
+    • Dual Momentum (Absolute + Relative)
+    • MACD (Moving Average Convergence Divergence)
+    • Adaptive Momentum (Volatility-Adjusted)
+
+    ADVANCED MATHEMATICAL STRATEGIES
+    ════════════════════════════════
+    • Hawkes Process (Self-Exciting Point Process)
+      - Models momentum cascades and event clustering
+      - λ(t) = μ + Σ α·exp(-β·(t - tᵢ))
+    
+    • Ichimoku Cloud (一目均衡表)
+      - Complete Japanese technical analysis
+      - Tenkan, Kijun, Senkou Spans, Chikou
+    
+    • Kalman Filter (State-Space Model)
+      - Optimal price estimation from noisy observations
+      - Trend/velocity extraction
+    
+    • Hidden Markov Model (HMM)
+      - Regime detection: Bull/Bear/Sideways
+      - Viterbi and Forward algorithms
+      - Volatility regime classification
+    
+    • Ornstein-Uhlenbeck Process
+      - Canonical mean-reverting diffusion
+      - dX = θ(μ - X)dt + σdW
+      - Half-life based position sizing
+    
+    • Hurst Exponent (R/S Analysis)
+      - H > 0.5: Trending (use momentum)
+      - H < 0.5: Mean-reverting (fade moves)
+      - H = 0.5: Random walk (no edge)
+    
+    • Shannon Entropy
+      - Measures market disorder/uncertainty
+      - Low entropy = predictable market
+    
+    • Jump Diffusion Detection
+      - Identifies abnormal price moves
+      - Based on Merton's model
+    
+    • Statistical Arbitrage
+      - Cointegration testing (Engle-Granger)
+      - Pairs trading with dynamic hedge ratios
     • Win Rate & Profit Factor
     • Trade Statistics
     """
@@ -430,10 +580,10 @@ def show_features():
 def main():
     """Main entry point with interactive menu."""
     while True:
-        print("\n" + "="*60)
-        print("  QUANTQUEST TRADING PLATFORM")
-        print("="*60)
-        print("\n  Select a strategy to run:\n")
+        print("\n" + "="*70)
+        print("  QUANTQUEST TRADING PLATFORM - ADVANCED MATHEMATICAL STRATEGIES")
+        print("="*70)
+        print("\n  ═══ CLASSIC STRATEGIES ═══")
         print("    1.  Moving Average Crossover")
         print("    2.  Momentum Trading")
         print("    3.  Mean Reversion")
@@ -443,12 +593,28 @@ def main():
         print("    7.  Dual Momentum")
         print("    8.  MACD Crossover")
         print("    9.  Adaptive Momentum")
-        print("    10. Compare ALL Strategies")
-        print("    11. Streaming Data Demo")
-        print("    12. View Platform Features")
+        print("\n  ═══ ADVANCED MATHEMATICAL ═══")
+        print("    10. Hawkes Process (Self-Exciting)")
+        print("    11. Hawkes with Adaptive Memory")
+        print("    12. Ichimoku Cloud (一目均衡表)")
+        print("    13. Ichimoku + Momentum")
+        print("    14. Kalman Filter (State Space)")
+        print("    15. Kalman Trend (Acceleration)")
+        print("    16. HMM Regime Detection")
+        print("    17. HMM Volatility Regime")
+        print("    18. Gaussian HMM")
+        print("    19. Ornstein-Uhlenbeck (OU)")
+        print("    20. Hurst Exponent")
+        print("    21. Entropy-Based")
+        print("    22. Jump Diffusion")
+        print("    23. Statistical Arbitrage")
+        print("\n  ═══ UTILITIES ═══")
+        print("    30. Compare ALL Strategies")
+        print("    31. Streaming Data Demo")
+        print("    32. View Platform Features")
         print("    0.  Exit\n")
         
-        choice = input("  Enter choice (0-12): ").strip()
+        choice = input("  Enter choice: ").strip()
         
         if choice == "1":
             run_simulation("moving_average")
@@ -469,10 +635,38 @@ def main():
         elif choice == "9":
             run_simulation("adaptive")
         elif choice == "10":
-            run_strategy_comparison()
+            run_simulation("hawkes")
         elif choice == "11":
-            run_streaming_demo()
+            run_simulation("hawkes_memory")
         elif choice == "12":
+            run_simulation("ichimoku")
+        elif choice == "13":
+            run_simulation("ichimoku_momentum")
+        elif choice == "14":
+            run_simulation("kalman")
+        elif choice == "15":
+            run_simulation("kalman_trend")
+        elif choice == "16":
+            run_simulation("hmm")
+        elif choice == "17":
+            run_simulation("hmm_volatility")
+        elif choice == "18":
+            run_simulation("gaussian_hmm")
+        elif choice == "19":
+            run_simulation("ornstein_uhlenbeck")
+        elif choice == "20":
+            run_simulation("hurst")
+        elif choice == "21":
+            run_simulation("entropy")
+        elif choice == "22":
+            run_simulation("jump_diffusion")
+        elif choice == "23":
+            run_simulation("statarb")
+        elif choice == "30":
+            run_strategy_comparison()
+        elif choice == "31":
+            run_streaming_demo()
+        elif choice == "32":
             show_features()
         elif choice == "0":
             print("\n  Thank you for using QuantQuest!\n")
@@ -493,6 +687,7 @@ if __name__ == "__main__":
             run_streaming_demo()
         elif arg == "features":
             show_features()
+        # Classic strategies
         elif arg in ["ma", "moving_average"]:
             run_simulation("moving_average")
         elif arg == "momentum":
@@ -511,8 +706,40 @@ if __name__ == "__main__":
             run_simulation("macd")
         elif arg == "adaptive":
             run_simulation("adaptive")
+        # Advanced Mathematical Strategies
+        elif arg == "hawkes":
+            run_simulation("hawkes")
+        elif arg == "hawkes_memory":
+            run_simulation("hawkes_memory")
+        elif arg == "ichimoku":
+            run_simulation("ichimoku")
+        elif arg == "ichimoku_momentum":
+            run_simulation("ichimoku_momentum")
+        elif arg == "kalman":
+            run_simulation("kalman")
+        elif arg == "kalman_trend":
+            run_simulation("kalman_trend")
+        elif arg == "hmm":
+            run_simulation("hmm")
+        elif arg == "hmm_volatility":
+            run_simulation("hmm_volatility")
+        elif arg == "gaussian_hmm":
+            run_simulation("gaussian_hmm")
+        elif arg in ["ou", "ornstein_uhlenbeck"]:
+            run_simulation("ornstein_uhlenbeck")
+        elif arg == "hurst":
+            run_simulation("hurst")
+        elif arg == "entropy":
+            run_simulation("entropy")
+        elif arg in ["jump", "jump_diffusion"]:
+            run_simulation("jump_diffusion")
+        elif arg == "statarb":
+            run_simulation("statarb")
         else:
             print(f"Unknown argument: {arg}")
-            print("Usage: python main.py [compare|stream|features|ma|momentum|mr]")
+            print("\nUsage: python main.py [strategy]")
+            print("\nClassic: ma, momentum, mr, rsi, bollinger, breakout, dual, macd, adaptive")
+            print("Advanced: hawkes, ichimoku, kalman, hmm, ou, hurst, entropy, jump, statarb")
+            print("Utils: compare, stream, features")
     else:
         main()
